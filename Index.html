@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVERA - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col items-center justify-center font-sans">
+
+    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-md text-center">
+        <div class="mb-6">
+            <h1 class="text-3xl font-extrabold text-indigo-400">SOVERA</h1>
+            <p class="text-slate-400 text-sm mt-1">La nostra community in crescita</p>
+        </div>
+        
+        <hr class="border-slate-700 my-4">
+        
+        <div class="my-6">
+            <span class="text-sm uppercase tracking-widest text-slate-400 font-semibold">Membri Attivi</span>
+            <div id="memberCount" class="text-6xl font-black text-indigo-400 my-2">0</div>
+        </div>
+        
+        <hr class="border-slate-700 my-4">
+        
+        <div class="mt-6">
+            <p class="text-xs text-slate-500 mb-3">Pannello Amministratore (Aggiorna online):</p>
+            <div class="flex gap-4 justify-center">
+                <button onclick="updateOnlineMembers(-1)" class="bg-slate-700 hover:bg-red-600 px-4 py-2 rounded-lg text-sm font-medium transition">Rimuovi 1</button>
+                <button onclick="updateOnlineMembers(1)" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium transition">Aggiungi 1</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // INSERISCI QUI I TUOI DATI DI SUPABASE
+        const SUPABASE_URL = 'https://vdkuyrmwuflstfrplkvf.supabase.co'; 
+        const SUPABASE_KEY = 'sb_publishable_CMN5TSNFOS-lts6sGBVhAw_ql_NlGKy';
+
+        // Abbiamo cambiato il nome qui per evitare conflitti con la libreria
+        const databaseSovera = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        const counterElement = document.getElementById('memberCount');
+        let currentMembers = 0;
+        let rigaId = null;
+
+        async function loadMembersFromDatabase() {
+            try {
+                const { data, error } = await databaseSovera.from('config_gruppo').select('id, totale_membri');
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    rigaId = data[0].id;
+                    currentMembers = data[0].totale_membri;
+                    counterElement.innerText = currentMembers;
+                }
+            } catch (error) {
+                console.error("Errore di connessione:", error.message);
+            }
+        }
+
+        async function updateOnlineMembers(amount) {
+            if (currentMembers + amount < 0 || !rigaId) return;
+            const nuovoTotale = currentMembers + amount;
+
+            try {
+                const { error } = await databaseSovera.from('config_gruppo').update({ totale_membri: nuovoTotale }).eq('id', rigaId);
+                if (error) throw error;
+
+                currentMembers = nuovoTotale;
+                counterElement.innerText = currentMembers;
+            } catch (error) {
+                alert("Errore di salvataggio: " + error.message);
+            }
+        }
+
+        window.onload = loadMembersFromDatabase;
+    </script>
+</body>
+</html>
